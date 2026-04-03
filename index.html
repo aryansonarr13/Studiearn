@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studiearn</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #0f172a;
+  color: white;
+}
+
+.app {
+  max-width: 400px;
+  margin: auto;
+  padding-bottom: 80px;
+}
+
+.header {
+  text-align: center;
+  padding: 15px;
+  color: gold;
+}
+
+.card {
+  background: #1e293b;
+  margin: 10px;
+  padding: 15px;
+  border-radius: 12px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  margin-top: 8px;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.earn { background: gold; color: black; }
+.bonus { background: #22c55e; }
+
+.task {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  background: #334155;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: #1e293b;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 0;
+}
+
+.nav div {
+  color: #94a3b8;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.nav div.active {
+  color: gold;
+}
+
+.hidden { display: none; }
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- HOME -->
+<div id="homePage">
+  <div class="header"><h2>💰 Studiearn</h2></div>
+
+  <div class="card">
+    <p>Balance</p>
+    <h2 id="coins">0 Coins</h2>
+  </div>
+
+  <div class="card">
+    <button class="earn" onclick="earnCoins(10)">Earn 10 Coins</button>
+    <button class="bonus" onclick="dailyBonus()">Daily Bonus</button>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div id="tasksPage" class="hidden">
+  <div class="header"><h2>Tasks</h2></div>
+  <div class="card">
+    <div class="task"><span>Watch Ad</span><button onclick="earnCoins(10)">+10</button></div>
+    <div class="task"><span>Visit Website</span><button onclick="earnCoins(15)">+15</button></div>
+  </div>
+</div>
+
+<!-- OFFERS -->
+<div id="offerPage" class="hidden">
+  <div class="header"><h2>Offer Wall</h2></div>
+  <div class="card">
+    <div class="task"><span>Install App</span><button onclick="earnCoins(50)">+50</button></div>
+    <div class="task"><span>Signup</span><button onclick="earnCoins(70)">+70</button></div>
+  </div>
+</div>
+
+<!-- WITHDRAW -->
+<div id="withdrawPage" class="hidden">
+  <div class="header"><h2>Withdraw</h2></div>
+  <div class="card">
+    <p>Your Coins: <span id="withdrawCoins">0</span></p>
+    <p>1000 Coins = ₹10 (Max ₹100)</p>
+
+    <input id="amount" placeholder="Enter coins">
+    <input id="upi" placeholder="Enter UPI ID">
+
+    <button onclick="withdraw()">Withdraw</button>
+  </div>
+</div>
+
+</div>
+
+<!-- NAV -->
+<div class="nav" id="navbar">
+  <div onclick="showPage('homePage')">Home</div>
+  <div onclick="showPage('tasksPage')">Tasks</div>
+  <div onclick="showPage('offerPage')">Offers</div>
+  <div onclick="showPage('withdrawPage')">Withdraw</div>
+</div>
+
+<script>
+let coins = 0;
+let lastEarnTime = 0;
+let earnedToday = 0;
+
+// UNIQUE USER (device-based)
+let user = localStorage.getItem("user_id");
+if(!user){
+  user = "user_" + Math.floor(Math.random()*1000000);
+  localStorage.setItem("user_id", user);
+}
+
+// RESET DAILY LIMIT
+function checkDailyReset(){
+  let today = new Date().toDateString();
+  let last = localStorage.getItem("lastDate");
+
+  if(last !== today){
+    earnedToday = 0;
+    localStorage.setItem("earned", 0);
+    localStorage.setItem("lastDate", today);
+  }
+}
+
+// EARN
+function earnCoins(amount){
+  checkDailyReset();
+
+  let now = Date.now();
+
+  if(now - lastEarnTime < 10000){
+    return alert("Wait 10 seconds");
+  }
+
+  if(earnedToday >= 100){
+    return alert("Daily limit reached");
+  }
+
+  alert("Watching ad...");
+  setTimeout(()=>{
+    coins += amount;
+    earnedToday += amount;
+    lastEarnTime = now;
+
+    saveData();
+    updateUI();
+  },2000);
+}
+
+// BONUS
+function dailyBonus(){
+  let today = new Date().toDateString();
+  let last = localStorage.getItem("bonus");
+
+  if(last === today){
+    return alert("Already claimed today");
+  }
+
+  coins += 20;
+  localStorage.setItem("bonus", today);
+
+  saveData();
+  updateUI();
+}
+
+// WITHDRAW
+function withdraw(){
+  let amount = parseInt(document.getElementById("amount").value);
+  let upi = document.getElementById("upi").value;
+
+  if(!amount || amount < 1000){
+    return alert("Minimum 1000 coins");
+  }
+
+  if(amount > coins){
+    return alert("Not enough coins");
+  }
+
+  let rupees = (amount/1000)*10;
+
+  if(rupees > 100){
+    return alert("Max ₹100");
+  }
+
+  coins -= amount;
+  updateUI();
+
+  alert("Withdrawal request noted (demo)");
+}
+
+// UI
+function updateUI(){
+  document.getElementById("coins").innerText = coins + " Coins";
+  document.getElementById("withdrawCoins").innerText = coins;
+}
+
+// SAVE
+function saveData(){
+  localStorage.setItem("coins", coins);
+  localStorage.setItem("earned", earnedToday);
+  localStorage.setItem("lastTime", lastEarnTime);
+}
+
+// LOAD
+function loadData(){
+  coins = parseInt(localStorage.getItem("coins")) || 0;
+  earnedToday = parseInt(localStorage.getItem("earned")) || 0;
+  lastEarnTime = parseInt(localStorage.getItem("lastTime")) || 0;
+  updateUI();
+}
+
+// NAV
+function showPage(page){
+  ["homePage","tasksPage","offerPage","withdrawPage"]
+  .forEach(p=>document.getElementById(p).classList.add("hidden"));
+
+  document.getElementById(page).classList.remove("hidden");
+}
+
+// INIT
+window.onload = function(){
+  loadData();
+}
+</script>
+
+</body>
+</html>
